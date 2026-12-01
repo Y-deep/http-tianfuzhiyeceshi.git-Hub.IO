@@ -1,0 +1,519 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>天赋星图 · 职业潜能测评</title>
+<style>
+  :root{
+    --paper:#f7f1e6;
+    --paper-deep:#efe4cf;
+    --ink:#2b2118;
+    --ink-soft:#6b5b4b;
+    --cinnabar:#a4262c;
+    --cinnabar-light:#c94b4b;
+    --gold:#c89b45;
+    --jade:#2f6b70;
+    --card:#fffaf1;
+    --shadow:0 18px 55px rgba(72,48,28,.14);
+    --kai:"STKaiti","KaiTi","楷体","Songti SC","Times New Roman",serif;
+    --song:"Songti SC","STSong","SimSun","Noto Serif CJK SC",serif;
+    --hei:"PingFang SC","Microsoft YaHei","Hiragino Sans GB",sans-serif;
+  }
+  *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+  body{
+    min-height:100vh;
+    font-family:var(--hei);
+    color:var(--ink);
+    background:
+      radial-gradient(circle at 12% 18%,rgba(200,155,69,.13),transparent 34%),
+      radial-gradient(circle at 88% 82%,rgba(164,38,44,.10),transparent 38%),
+      repeating-linear-gradient(45deg,rgba(164,38,44,.018) 0 2px,transparent 2px 14px),
+      var(--paper);
+    display:flex;align-items:center;justify-content:center;
+    padding:24px 16px;
+  }
+  body::before,body::after{
+    content:"";position:fixed;width:180px;height:180px;border:1px solid rgba(164,38,44,.16);
+    pointer-events:none;border-radius:50%;
+  }
+  body::before{top:-90px;left:-90px;box-shadow:0 0 0 18px rgba(200,155,69,.06)}
+  body::after{bottom:-90px;right:-90px;box-shadow:0 0 0 18px rgba(200,155,69,.06)}
+  .stage{width:100%;max-width:960px;position:relative;z-index:1}
+
+  /* ============ 通用卡片 ============ */
+  .screen{display:none;animation:rise .55s cubic-bezier(.2,.75,.3,1) both}
+  .screen.active{display:block}
+  @keyframes rise{from{opacity:0;transform:translateY(22px)}to{opacity:1;transform:none}}
+  .panel{
+    background:var(--card);border:1px solid rgba(164,38,44,.18);border-radius:20px;
+    box-shadow:var(--shadow);padding:38px 44px;position:relative;overflow:hidden;
+  }
+  .panel::before{
+    content:"";position:absolute;inset:8px;border:1px solid rgba(200,155,69,.35);
+    border-radius:14px;pointer-events:none;
+  }
+  .corner{position:absolute;width:34px;height:34px;border-color:var(--cinnabar);opacity:.55;pointer-events:none}
+  .corner.tl{top:14px;left:14px;border-top:2px solid;border-left:2px solid;border-radius:8px 0 0 0}
+  .corner.tr{top:14px;right:14px;border-top:2px solid;border-right:2px solid;border-radius:0 8px 0 0}
+  .corner.bl{bottom:14px;left:14px;border-bottom:2px solid;border-left:2px solid;border-radius:0 0 0 8px}
+  .corner.br{bottom:14px;right:14px;border-bottom:2px solid;border-right:2px solid;border-radius:0 0 8px 0}
+
+  /* ============ 封面 ============ */
+  #cover .panel{display:grid;grid-template-columns:1.05fr .95fr;gap:28px;align-items:center;padding:50px 56px}
+  .seal{
+    display:inline-block;font-family:var(--kai);font-size:15px;letter-spacing:3px;color:#fff;
+    background:var(--cinnabar);padding:6px 14px;border-radius:4px;transform:rotate(-3deg);
+    box-shadow:2px 3px 0 rgba(164,38,44,.2);margin-bottom:20px;
+  }
+  .art-title{
+    font-family:var(--kai);font-size:clamp(40px,6.4vw,68px);font-weight:700;line-height:1.2;
+    letter-spacing:.14em;color:var(--cinnabar);text-shadow:2px 2px 0 rgba(200,155,69,.28);
+    background:linear-gradient(120deg,#8e1f24 10%,#c94b4b 48%,#a4262c 85%);
+    -webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent;
+  }
+  .art-title .title-sm{font-size:.7em;letter-spacing:.08em;white-space:nowrap}
+  .subtitle{font-family:var(--kai);font-size:20px;color:var(--jade);letter-spacing:.35em;margin:14px 0 20px}
+  .lead{font-family:var(--song);font-size:15px;line-height:2;color:var(--ink-soft);max-width:430px}
+  .lead b{color:var(--cinnabar)}
+  .meta{display:flex;gap:10px;flex-wrap:wrap;margin:24px 0 28px}
+  .meta span{font-size:12px;color:var(--ink-soft);border:1px solid rgba(200,155,69,.55);border-radius:999px;padding:6px 13px;background:rgba(255,255,255,.5)}
+  .btn{
+    font-family:var(--kai);font-size:19px;letter-spacing:.18em;color:#fff8e9;cursor:pointer;
+    background:linear-gradient(135deg,var(--cinnabar),#8e1f24);border:none;border-radius:999px;
+    padding:15px 42px;box-shadow:0 8px 22px rgba(164,38,44,.3);transition:transform .2s,box-shadow .2s;
+  }
+  .btn:hover{transform:translateY(-3px);box-shadow:0 12px 28px rgba(164,38,44,.38)}
+  .btn:active{transform:translateY(0)}
+  .btn.ghost{background:transparent;color:var(--cinnabar);border:1px solid var(--cinnabar);box-shadow:none;font-size:15px;padding:10px 26px}
+  .btn.ghost:hover{background:rgba(164,38,44,.07)}
+  .cover-art{width:100%;max-width:360px;height:auto;aspect-ratio:1;justify-self:center;filter:drop-shadow(0 10px 18px rgba(72,48,28,.12))}
+
+  /* ============ 答题页 ============ */
+  .topbar{display:flex;justify-content:space-between;align-items:center;margin-bottom:14px;font-family:var(--kai)}
+  .topbar .brand{font-size:19px;color:var(--cinnabar);letter-spacing:.12em}
+  .topbar .count{font-size:14px;color:var(--ink-soft);letter-spacing:.1em}
+  .progress{height:6px;background:rgba(164,38,44,.12);border-radius:99px;overflow:hidden;margin-bottom:22px}
+  .progress i{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--gold),var(--cinnabar));border-radius:99px;transition:width .45s ease}
+  #quiz .panel{display:grid;grid-template-columns:300px 1fr;gap:36px;align-items:center;padding:34px 42px 40px}
+  .q-art{width:100%;align-self:stretch;display:flex;align-items:center;justify-content:center;background:radial-gradient(circle at 50% 45%,rgba(200,155,69,.12),transparent 65%);border-radius:16px}
+  .q-art svg{width:100%;max-width:270px;height:auto;aspect-ratio:1}
+  .q-tag{font-family:var(--kai);font-size:13px;letter-spacing:.22em;color:var(--gold);margin-bottom:12px}
+  .question{font-family:var(--kai);font-size:clamp(23px,3vw,31px);line-height:1.55;font-weight:700;margin-bottom:8px;min-height:2.2em}
+  .hint{font-family:var(--song);font-size:13px;color:var(--ink-soft);margin-bottom:22px}
+  .options{display:grid;gap:11px}
+  .option{
+    display:flex;align-items:center;gap:14px;text-align:left;cursor:pointer;
+    background:#fff; border:1px solid rgba(43,33,24,.14);border-radius:12px;
+    padding:14px 18px;font-size:15px;font-family:var(--song);color:var(--ink);
+    transition:all .2s ease;position:relative;
+  }
+  .option:hover{border-color:var(--cinnabar);background:#fff6ec;transform:translateX(5px);box-shadow:0 6px 16px rgba(164,38,44,.09)}
+  .option .key{
+    flex:none;width:30px;height:30px;border-radius:50%;border:1px solid var(--gold);
+    color:var(--cinnabar);font-family:var(--kai);font-size:15px;display:grid;place-items:center;
+  }
+  .option.chosen{border-color:var(--cinnabar);background:linear-gradient(90deg,#fff1e4,#fff8f0);transform:none;box-shadow:0 0 0 2px rgba(164,38,44,.18)}
+  .option.chosen .key{background:var(--cinnabar);color:#fff;border-color:var(--cinnabar)}
+  .q-foot{display:flex;justify-content:space-between;align-items:center;margin-top:20px}
+  .link-btn{font-family:var(--kai);font-size:14px;color:var(--ink-soft);background:none;border:none;cursor:pointer;letter-spacing:.1em}
+  .link-btn:hover{color:var(--cinnabar)}
+  .step-dots{display:flex;gap:7px}
+  .step-dots i{width:7px;height:7px;border-radius:50%;background:rgba(164,38,44,.2);transition:.3s}
+  .step-dots i.done{background:var(--gold)}
+  .step-dots i.now{background:var(--cinnabar);transform:scale(1.5)}
+
+  /* ============ 结果页 ============ */
+  #result .panel{padding:44px 50px}
+  .result-head{text-align:center;margin-bottom:8px}
+  .result-head .seal{margin-bottom:14px}
+  .result-title{font-family:var(--kai);font-size:clamp(30px,4.5vw,46px);color:var(--cinnabar);letter-spacing:.1em}
+  .result-sub{font-family:var(--song);font-size:14px;color:var(--ink-soft);margin-top:8px;letter-spacing:.06em}
+  .result-body{display:grid;grid-template-columns:1fr 1fr;gap:30px;margin-top:26px;align-items:start}
+  .type-card{
+    background:linear-gradient(160deg,#fff8ed,#f6e8d2);border:1px solid rgba(200,155,69,.5);
+    border-radius:16px;padding:26px;text-align:center;position:relative;
+  }
+  .type-card .glyph{font-family:var(--kai);font-size:74px;color:var(--cinnabar);line-height:1.15;text-shadow:2px 3px 0 rgba(200,155,69,.25)}
+  .type-name{font-family:var(--kai);font-size:25px;color:var(--ink);margin:6px 0 4px;letter-spacing:.1em}
+  .type-en{font-family:var(--song);font-size:12px;letter-spacing:.24em;color:var(--gold);text-transform:uppercase}
+  .combo{font-family:var(--song);font-size:14px;color:var(--jade);margin-top:16px;line-height:1.9;border-top:1px dashed rgba(200,155,69,.55);padding-top:14px}
+  .result-art{width:180px;height:auto;aspect-ratio:1;margin:10px auto 0}
+  .detail h3{font-family:var(--kai);font-size:18px;color:var(--cinnabar);margin:20px 0 8px;letter-spacing:.08em}
+  .detail h3:first-child{margin-top:0}
+  .detail p{font-family:var(--song);font-size:14px;line-height:1.95;color:var(--ink-soft)}
+  .chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
+  .chips span{font-size:12px;background:rgba(47,107,112,.09);color:var(--jade);border:1px solid rgba(47,107,112,.28);padding:5px 12px;border-radius:99px;font-family:var(--song)}
+  .bars{margin-top:24px;border-top:1px solid rgba(164,38,44,.14);padding-top:18px}
+  .bar-row{display:flex;align-items:center;gap:12px;margin-bottom:9px;font-size:12px;font-family:var(--song);color:var(--ink-soft)}
+  .bar-row .lbl{width:78px;flex:none;text-align:right}
+  .bar-track{flex:1;height:9px;background:rgba(164,38,44,.08);border-radius:99px;overflow:hidden}
+  .bar-track i{display:block;height:100%;width:0;border-radius:99px;background:linear-gradient(90deg,var(--gold),var(--cinnabar));transition:width 1.1s cubic-bezier(.2,.8,.3,1)}
+  .bar-row .val{width:34px;flex:none;font-variant-numeric:tabular-nums}
+  .result-actions{display:flex;gap:12px;justify-content:center;flex-wrap:wrap;margin-top:28px}
+  .disclaimer{text-align:center;font-size:11px;color:#a89a88;margin-top:20px;font-family:var(--song)}
+
+  @media (max-width:760px){
+    .panel{padding:28px 24px!important}
+    #cover .panel,#quiz .panel,.result-body{grid-template-columns:1fr;gap:16px}
+    .cover-art{max-width:240px;order:-1}
+    .q-art svg{max-width:170px}
+    .question{font-size:23px;min-height:auto}
+    .topbar .brand{font-size:16px}
+  }
+</style>
+</head>
+<body>
+<div class="stage">
+
+  <!-- ========== 插画素材（内置 SVG，离线可用） ========== -->
+  <svg width="0" height="0" style="position:absolute" aria-hidden="true">
+    <defs>
+      <linearGradient id="gGold" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#e8c878"/><stop offset="1" stop-color="#b8862f"/></linearGradient>
+      <linearGradient id="gRed" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#d4584f"/><stop offset="1" stop-color="#8e1f24"/></linearGradient>
+      <linearGradient id="gJade" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#6fb3ac"/><stop offset="1" stop-color="#2f6b70"/></linearGradient>
+    </defs>
+
+    <!-- 封面：天赋星盘 -->
+    <symbol id="art-cover" viewBox="0 0 320 320">
+      <circle cx="160" cy="160" r="126" fill="none" stroke="#c89b45" stroke-width="1.5" stroke-dasharray="3 7"/>
+      <circle cx="160" cy="160" r="104" fill="#fff8ec" stroke="#a4262c" stroke-width="2"/>
+      <circle cx="160" cy="160" r="86" fill="none" stroke="#c89b45" stroke-width="1" opacity=".7"/>
+      <path d="M160 54 L175 145 L266 160 L175 175 L160 266 L145 175 L54 160 L145 145 Z" fill="url(#gRed)" opacity=".88"/>
+      <path d="M160 74 L169 151 L246 160 L169 169 L160 246 L151 169 L74 160 L151 151 Z" fill="#fff8ec" opacity=".55"/>
+      <circle cx="160" cy="160" r="20" fill="url(#gGold)" stroke="#8e1f24" stroke-width="2"/>
+      <text x="160" y="168" text-anchor="middle" font-family="KaiTi,serif" font-size="20" fill="#8e1f24">赋</text>
+      <g fill="#2f6b70">
+        <circle cx="112" cy="92" r="4"/><circle cx="216" cy="104" r="3.5"/><circle cx="238" cy="208" r="4"/>
+        <circle cx="92" cy="214" r="3"/><circle cx="132" cy="248" r="3.5"/><circle cx="200" cy="244" r="3"/>
+      </g>
+      <g stroke="#a4262c" stroke-width="1.4" opacity=".75">
+        <path d="M112 92 L216 104 L238 208 L132 248 L92 214 Z" fill="none"/>
+        <path d="M112 92 L238 208 M216 104 L92 214" fill="none" stroke-dasharray="2 5"/>
+      </g>
+      <g font-family="KaiTi,serif" font-size="13" fill="#a4262c">
+        <text x="160" y="42" text-anchor="middle">天赋星图</text>
+        <text x="160" y="290" text-anchor="middle">循 星 而 行 · 各 有 其 光</text>
+      </g>
+    </symbol>
+
+    <!-- R 现实型：工具与齿轮 -->
+    <symbol id="art-R" viewBox="0 0 320 320">
+      <circle cx="160" cy="160" r="132" fill="#fdf5e8" stroke="#c89b45" stroke-width="1.5"/>
+      <circle cx="160" cy="160" r="112" fill="none" stroke="#a4262c" stroke-width="1" stroke-dasharray="4 8" opacity=".5"/>
+      <path d="M70 232 h180" stroke="#2f6b70" stroke-width="3" stroke-linecap="round"/>
+      <g transform="translate(118 128)">
+        <circle r="52" fill="url(#gGold)" stroke="#8e1f24" stroke-width="3"/>
+        <circle r="20" fill="#fdf5e8" stroke="#8e1f24" stroke-width="3"/>
+        <g fill="url(#gGold)" stroke="#8e1f24" stroke-width="2">
+          <rect x="-8" y="-62" width="16" height="16" rx="3"/><rect x="-8" y="46" width="16" height="16" rx="3"/>
+          <rect x="-62" y="-8" width="16" height="16" rx="3"/><rect x="46" y="-8" width="16" height="16" rx="3"/>
+        </g>
+      </g>
+      <g transform="translate(214 92) rotate(38)">
+        <rect x="-9" y="-46" width="18" height="80" rx="7" fill="#fdf5e8" stroke="#a4262c" stroke-width="3"/>
+        <path d="M-18 -46 q18 -26 36 0 z" fill="url(#gRed)" stroke="#8e1f24" stroke-width="2"/>
+      </g>
+      <g transform="translate(88 96) rotate(-42)">
+        <rect x="-8" y="-30" width="16" height="70" rx="4" fill="#fdf5e8" stroke="#a4262c" stroke-width="3"/>
+        <rect x="-20" y="36" width="40" height="18" rx="4" fill="url(#gJade)" stroke="#2f6b70" stroke-width="2"/>
+      </g>
+      <text x="160" y="286" text-anchor="middle" font-family="KaiTi,serif" font-size="15" fill="#a4262c" letter-spacing="5">实 干 之 手</text>
+    </symbol>
+
+    <!-- I 研究型：显微镜与探索 -->
+    <symbol id="art-I" viewBox="0 0 320 320">
+      <circle cx="160" cy="160" r="132" fill="#f2f7f4" stroke="#c89b45" stroke-width="1.5"/>
+      <circle cx="160" cy="160" r="112" fill="none" stroke="#2f6b70" stroke-width="1" stroke-dasharray="4 8" opacity=".45"/>
+      <ellipse cx="160" cy="234" rx="86" ry="14" fill="#2f6b70" opacity=".15"/>
+      <g transform="translate(160 138)">
+        <path d="M-14 -70 L14 -70 L22 -6 L-22 -6 Z" fill="url(#gGold)" stroke="#8e1f24" stroke-width="3"/>
+        <rect x="-26" y="-82" width="52" height="16" rx="5" fill="#fdf5e8" stroke="#a4262c" stroke-width="3"/>
+        <circle cx="0" cy="16" r="26" fill="url(#gJade)" stroke="#2f6b70" stroke-width="3"/>
+        <circle cx="0" cy="16" r="9" fill="#fdf5e8" opacity=".8"/>
+        <path d="M22 30 q42 22 22 60" fill="none" stroke="#a4262c" stroke-width="8" stroke-linecap="round"/>
+        <path d="M-46 74 h92 l-10 -18 h-72 z" fill="url(#gRed)" stroke="#8e1f24" stroke-width="3"/>
+      </g>
+      <g fill="none" stroke="#a4262c" stroke-width="1.8" opacity=".8">
+        <circle cx="244" cy="80" r="15"/><circle cx="244" cy="80" r="4" fill="#a4262c"/>
+        <ellipse cx="244" cy="80" rx="28" ry="10" transform="rotate(-28 244 80)"/>
+        <ellipse cx="244" cy="80" rx="28" ry="10" transform="rotate(38 244 80)"/>
+      </g>
+      <text x="160" y="286" text-anchor="middle" font-family="KaiTi,serif" font-size="15" fill="#a4262c" letter-spacing="5">求 真 之 眼</text>
+    </symbol>
+
+    <!-- A 艺术型：调色盘与画笔 -->
+    <symbol id="art-A" viewBox="0 0 320 320">
+      <circle cx="160" cy="160" r="132" fill="#fdf2ee" stroke="#c89b45" stroke-width="1.5"/>
+      <circle cx="160" cy="160" r="112" fill="none" stroke="#a4262c" stroke-width="1" stroke-dasharray="4 8" opacity=".45"/>
+      <path d="M70 218 q40 -70 96 -54 q52 16 84 -26" fill="none" stroke="#2f6b70" stroke-width="3" stroke-linecap="round" opacity=".5"/>
+      <g transform="translate(150 150)">
+        <path d="M-72 6 a78 70 0 1 1 92 62 q-12 6 -18 -6 q-6 -12 -20 -4 q-20 12 -54 -52 z" fill="url(#gGold)" stroke="#8e1f24" stroke-width="3"/>
+        <circle cx="-40" cy="-34" r="11" fill="#a4262c"/><circle cx="-4" cy="-50" r="11" fill="#2f6b70"/>
+        <circle cx="34" cy="-36" r="11" fill="#f7f1e6" stroke="#c89b45" stroke-width="2"/>
+        <circle cx="52" cy="0" r="11" fill="#c94b4b"/>
+        <circle cx="-8" cy="0" r="26" fill="#fdf5e8" stroke="#a4262c" stroke-width="2"/>
+      </g>
+      <g transform="translate(220 68) rotate(35)">
+        <rect x="-5" y="-40" width="10" height="66" rx="4" fill="#fdf5e8" stroke="#a4262c" stroke-width="2"/>
+        <path d="M-5 26 L0 54 L5 26 z" fill="url(#gRed)" stroke="#8e1f24" stroke-width="1.5"/>
+      </g>
+      <g transform="translate(72 78) rotate(-25)">
+        <rect x="-5" y="-38" width="10" height="62" rx="4" fill="#fdf5e8" stroke="#2f6b70" stroke-width="2"/>
+        <path d="M-5 24 L0 48 L5 24 z" fill="url(#gJade)" stroke="#2f6b70" stroke-width="1.5"/>
+      </g>
+      <text x="160" y="286" text-anchor="middle" font-family="KaiTi,serif" font-size="15" fill="#a4262c" letter-spacing="5">创 意 之 笔</text>
+    </symbol>
+
+    <!-- S 社会型：携手的人与心 -->
+    <symbol id="art-S" viewBox="0 0 320 320">
+      <circle cx="160" cy="160" r="132" fill="#f2f8f5" stroke="#c89b45" stroke-width="1.5"/>
+      <circle cx="160" cy="160" r="112" fill="none" stroke="#a4262c" stroke-width="1" stroke-dasharray="4 8" opacity=".4"/>
+      <g stroke="#a4262c" stroke-width="3" fill="none" stroke-linecap="round">
+        <path d="M78 206 q82 58 164 0"/>
+      </g>
+      <g>
+        <circle cx="88" cy="136" r="22" fill="url(#gGold)" stroke="#8e1f24" stroke-width="2.5"/>
+        <path d="M62 206 q0 -48 26 -48 q26 0 26 48 z" fill="url(#gRed)" stroke="#8e1f24" stroke-width="2.5"/>
+        <circle cx="232" cy="136" r="22" fill="url(#gGold)" stroke="#8e1f24" stroke-width="2.5"/>
+        <path d="M206 206 q0 -48 26 -48 q26 0 26 48 z" fill="url(#gJade)" stroke="#2f6b70" stroke-width="2.5"/>
+        <circle cx="160" cy="96" r="26" fill="url(#gGold)" stroke="#8e1f24" stroke-width="3"/>
+        <path d="M126 204 q0 -58 34 -58 q34 0 34 58 z" fill="url(#gRed)" stroke="#8e1f24" stroke-width="3"/>
+      </g>
+      <path d="M160 74 c-10 -16 -34 -8 -34 10 c0 14 20 24 34 36 c14 -12 34 -22 34 -36 c0 -18 -24 -26 -34 -10 z" fill="#c94b4b" stroke="#8e1f24" stroke-width="2"/>
+      <g fill="#c89b45"><circle cx="112" cy="72" r="4"/><circle cx="210" cy="70" r="5"/><circle cx="242" cy="112" r="3"/></g>
+      <text x="160" y="286" text-anchor="middle" font-family="KaiTi,serif" font-size="15" fill="#a4262c" letter-spacing="5">共 情 之 心</text>
+    </symbol>
+
+    <!-- E 企业型：旗帜与引领 -->
+    <symbol id="art-E" viewBox="0 0 320 320">
+      <circle cx="160" cy="160" r="132" fill="#fdf4ea" stroke="#c89b45" stroke-width="1.5"/>
+      <circle cx="160" cy="160" r="112" fill="none" stroke="#a4262c" stroke-width="1" stroke-dasharray="4 8" opacity=".45"/>
+      <path d="M60 238 q60 -34 100 -34 q40 0 100 34 z" fill="#c89b45" opacity=".3"/>
+      <path d="M108 226 L108 82" stroke="#8e1f24" stroke-width="6" stroke-linecap="round"/>
+      <path d="M112 88 q56 -30 104 4 q-52 30 -104 2 z" fill="url(#gRed)" stroke="#8e1f24" stroke-width="2.5"/>
+      <text x="158" y="104" text-anchor="middle" font-family="KaiTi,serif" font-size="22" fill="#fff8e9">先</text>
+      <path d="M196 208 L196 128" stroke="#a4262c" stroke-width="5" stroke-linecap="round"/>
+      <path d="M199 134 q38 -18 66 2 q-34 18 -66 0 z" fill="url(#gJade)" stroke="#2f6b70" stroke-width="2"/>
+      <path d="M170 214 q54 -44 108 0" fill="none" stroke="#c89b45" stroke-width="3" stroke-dasharray="5 6"/>
+      <g fill="#a4262c">
+        <path d="M232 76 l6 14 l15 2 l-11 10 l3 15 l-13 -8 l-13 8 l3 -15 l-11 -10 l15 -2 z"/>
+      </g>
+      <text x="160" y="286" text-anchor="middle" font-family="KaiTi,serif" font-size="15" fill="#a4262c" letter-spacing="5">引 领 之 志</text>
+    </symbol>
+
+    <!-- C 常规型：秩序与精算 -->
+    <symbol id="art-C" viewBox="0 0 320 320">
+      <circle cx="160" cy="160" r="132" fill="#f7f4ef" stroke="#c89b45" stroke-width="1.5"/>
+      <circle cx="160" cy="160" r="112" fill="none" stroke="#a4262c" stroke-width="1" stroke-dasharray="4 8" opacity=".4"/>
+      <g transform="translate(105 132) rotate(-7)">
+        <rect x="-52" y="-68" width="104" height="136" rx="8" fill="#fffaf1" stroke="#a4262c" stroke-width="3"/>
+        <rect x="-52" y="-68" width="104" height="24" rx="8" fill="url(#gRed)"/>
+        <g stroke="#c89b45" stroke-width="1.5">
+          <path d="M-52 -20 h104 M-52 12 h104 M-52 44 h104 M-18 -44 v112 M18 -44 v112"/>
+        </g>
+        <g fill="#a4262c">
+          <rect x="-44" y="-14" width="18" height="18" rx="2" opacity=".55"/>
+          <rect x="-8" y="18" width="18" height="18" rx="2" opacity=".55"/>
+          <rect x="26" y="-14" width="18" height="18" rx="2" opacity=".55"/>
+        </g>
+      </g>
+      <g transform="translate(220 160)">
+        <rect x="-30" y="-56" width="60" height="112" rx="6" fill="#fffaf1" stroke="#2f6b70" stroke-width="3"/>
+        <rect x="-34" y="-66" width="68" height="14" rx="5" fill="url(#gJade)"/>
+        <g stroke="#2f6b70" stroke-width="2">
+          <path d="M-18 -32 h36 M-18 -10 h36 M-18 12 h36 M-18 34 h36"/>
+        </g>
+        <g fill="#c89b45"><circle cx="-8" cy="-32" r="3"/><circle cx="8" cy="-10" r="3"/></g>
+      </g>
+      <text x="160" y="286" text-anchor="middle" font-family="KaiTi,serif" font-size="15" fill="#a4262c" letter-spacing="5">有 序 之 尺</text>
+    </symbol>
+
+    <!-- 结果：星辉奖章 -->
+    <symbol id="art-result" viewBox="0 0 240 240">
+      <circle cx="120" cy="120" r="100" fill="none" stroke="#c89b45" stroke-width="1.5" stroke-dasharray="3 7"/>
+      <path d="M120 26 l14 30 l33 4 l-24 23 l6 33 l-29 -16 l-29 16 l6 -33 l-24 -23 l33 -4 z" fill="url(#gGold)" stroke="#8e1f24" stroke-width="2"/>
+      <circle cx="120" cy="120" r="62" fill="#fff8ec" stroke="#a4262c" stroke-width="3"/>
+      <text x="120" y="130" text-anchor="middle" font-family="KaiTi,serif" font-size="38" fill="#a4262c">星</text>
+      <path d="M48 176 q-30 -56 18 -84 M192 176 q30 -56 -18 -84" fill="none" stroke="#2f6b70" stroke-width="3" stroke-linecap="round" opacity=".7"/>
+      <g fill="#a4262c" opacity=".7"><circle cx="46" cy="60" r="3"/><circle cx="198" cy="64" r="4"/><circle cx="200" cy="180" r="3"/></g>
+    </symbol>
+  </svg>
+
+  <!-- ========== 封面 ========== -->
+  <section id="cover" class="screen active">
+    <div class="panel">
+      <span class="corner tl"></span><span class="corner tr"></span><span class="corner bl"></span><span class="corner br"></span>
+      <div>
+        <span class="seal">天 赋 · 测 评</span>
+        <h1 class="art-title">天赋星图<br><span class="title-sm">职业潜能测评</span></h1>
+        <p class="subtitle">寻 找 你 的 天 赋 坐 标</p>
+        <p class="lead">每个人都有自己的一颗星。<br>12 道情境题，帮你看清<b>天赋优势</b>与<b>最适合的职业方向</b>。<br>不必犹豫，跟随第一直觉作答即可。</p>
+        <div class="meta"><span>⏱ 约 3 分钟</span><span>✦ 12 道情境题</span><span>✧ 6 大天赋维度</span></div>
+        <button class="btn" onclick="startQuiz()">开 始 测 试 →</button>
+      </div>
+      <svg class="cover-art"><use href="#art-cover"/></svg>
+    </div>
+  </section>
+
+  <!-- ========== 答题 ========== -->
+  <section id="quiz" class="screen">
+    <div class="topbar"><span class="brand">✦ 天赋星图</span><span class="count" id="qCount"></span></div>
+    <div class="progress"><i id="qProgress"></i></div>
+    <div class="panel">
+      <span class="corner tl"></span><span class="corner tr"></span><span class="corner bl"></span><span class="corner br"></span>
+      <div class="q-art"><svg id="qArt"><use href="#art-R"/></svg></div>
+      <div>
+        <div class="q-tag" id="qTag"></div>
+        <div class="question" id="qText"></div>
+        <div class="hint">请选择最像你的一项 —— 凭直觉，不必纠结</div>
+        <div class="options" id="qOptions"></div>
+        <div class="q-foot">
+          <button class="link-btn" id="prevBtn" onclick="prevQuestion()">← 上一题</button>
+          <div class="step-dots" id="stepDots"></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ========== 结果 ========== -->
+  <section id="result" class="screen">
+    <div class="panel">
+      <span class="corner tl"></span><span class="corner tr"></span><span class="corner bl"></span><span class="corner br"></span>
+      <div class="result-head">
+        <span class="seal">测 评 完 成</span>
+        <h2 class="result-title">你的天赋星图</h2>
+        <p class="result-sub">Based on Holland's Six Personality Types · 霍兰德职业兴趣理论</p>
+      </div>
+      <div class="result-body">
+        <div class="type-card">
+          <div class="glyph" id="rGlyph">创</div>
+          <div class="type-name" id="rName"></div>
+          <div class="type-en" id="rEn"></div>
+          <svg class="result-art"><use href="#art-result"/></svg>
+          <div class="combo" id="rCombo"></div>
+        </div>
+        <div class="detail">
+          <h3>✦ 天赋关键词</h3>
+          <div class="chips" id="rChips"></div>
+          <h3>✦ 适合的方向</h3>
+          <p id="rCareers"></p>
+          <h3>✦ 成长建议</h3>
+          <p id="rAdvice"></p>
+          <div class="bars" id="rBars"></div>
+        </div>
+      </div>
+      <div class="result-actions">
+        <button class="btn" onclick="copyResult()">复 制 结 果</button>
+        <button class="btn ghost" onclick="startQuiz()">再 测 一 次</button>
+      </div>
+      <p class="disclaimer">本测评基于霍兰德职业兴趣理论设计，结果仅供自我探索与娱乐参考。</p>
+    </div>
+  </section>
+</div>
+
+<script>
+/* ================= 数据 ================= */
+const DIMS = {
+  R:{name:"现实型",en:"Realistic",glyph:"工",color:"#2f6b70",
+     traits:["动手实干","空间想象","解决问题","耐心的匠人"],
+     careers:"工程师、机械技师、建筑师、园艺师、兽医、运动员、产品打样师——凡是能看见成果、用手把它做出来的事，都容易点燃你。",
+     advice:"不要害怕从基层技术岗位做起，你的价值在实践和细节中积累；同时可以有意识地练习表达，让更多人看见你的成果。"},
+  I:{name:"研究型",en:"Investigative",glyph:"究",color:"#2f6b70",
+     traits:["好奇求证","逻辑分析","深度思考","数据敏感"],
+     careers:"研究员、科学家、数据分析师、医生、程序员、产品经理（技术向）、高校教师——你需要的是允许追问「为什么」的空间。",
+     advice:"警惕过度分析导致行动迟缓，给思考设一个截止时间；找到一个能把研究结论转化为现实影响的伙伴，你会如虎添翼。"},
+  A:{name:"艺术型",en:"Artistic",glyph:"创",color:"#a4262c",
+     traits:["创意表达","审美直觉","形象思维","自由随性"],
+     careers:"设计师、插画师、摄影师、音乐人、编剧、文案策划、策展人、美育老师——你需要能让想象力落地的舞台。",
+     advice:"给自己设定稳定的创作节奏，灵感才会持续来访；学习一点项目管理和商业常识，让你的作品既能被欣赏也能被购买。"},
+  S:{name:"社会型",en:"Social",glyph:"暖",color:"#a4262c",
+     traits:["共情倾听","乐于助人","沟通协调","团队粘合"],
+     careers:"教师、心理咨询师、社会工作者、医护人员、培训师、HR、客户成功——你的成就感来自「因为你在，别人变得更好」。",
+     advice:"照顾他人的同时别忘记自己的边界，学会说「不」；把助人的热情沉淀为专业能力，避免只做情绪劳动。"},
+  E:{name:"企业型",en:"Enterprising",glyph:"领",color:"#a4262c",
+     traits:["目标驱动","影响说服","冒险进取","资源整合"],
+     careers:"创业者、管理者、销售负责人、市场策划、律师、投资人、项目负责人——哪里有目标和挑战，哪里就是你的主场。",
+     advice:"警惕急于求成，给团队留出消化时间；把「赢」的欲望升级为「做成一件事」的长期主义，格局会带你走得更远。"},
+  C:{name:"常规型",en:"Conventional",glyph:"序",color:"#2f6b70",
+     traits:["严谨细致","秩序感强","稳定可靠","流程优化"],
+     careers:"会计、审计、行政、运营、档案与数据管理、流程顾问、财务分析——你是让复杂系统稳定运转的那颗关键螺丝。",
+     advice:"在规则中保持一点点弹性，机会常常藏在流程之外；主动学习数据分析等工具，把「细致」升级为不可替代的效率优势。"}
+};
+
+/* 每题四个选项，选项对应维度；12题 × 4选项 = 每维度各出现8次 */
+const QUESTIONS = [
+  {tag:"工 作 节 奏",text:"难得的周末，你最想做的事是？",opts:[["动手做点东西：拼模型、修物件或下厨","R"],["窝着研究一个好奇的问题","I"],["画画拍照写点什么，随便创作","A"],["约朋友见面，听他们聊聊近况","S"]],art:"R"},
+  {tag:"学 习 方 式",text:"学一项新技能时，你更容易被什么吸引？",opts:[["背后的原理和逻辑，搞懂才舒服","I"],["做出漂亮的作品，看得见成就感","A"],["和人一起讨论、互相鼓励","S"],["能拿到证书或明确成果的计划","E"]],art:"I"},
+  {tag:"创 造 表 达",text:"如果给你一天时间做件「无用但有趣」的事，你会？",opts:[["画一幅只有自己懂的插画","A"],["组织一场朋友的聚会","S"],["策划一个小项目并拉人参与","E"],["整理房间并重新规划收纳","C"]],art:"A"},
+  {tag:"人 我 之 间",text:"朋友遇到难题来找你，你的第一反应是？",opts:[["认真倾听，帮他梳理情绪","S"],["帮他分析利弊、出主意","E"],["帮他核对细节、把事情安排妥帖","C"],["直接动手帮他解决具体问题","R"]],art:"S"},
+  {tag:"机 会 选 择",text:"有一个全新的机会摆在你面前，你最看重？",opts:[["能否主导局面、证明自己","E"],["流程清晰、回报稳定","C"],["能亲手做出看得见的东西","R"],["能否学到别人不知道的知识","I"]],art:"E"},
+  {tag:"秩 序 与 自 由",text:"面对一堆杂乱的任务，你通常会？",opts:[["先列清单、排优先级，逐项完成","C"],["先挑最有趣的做起，边做边想","R"],["反复琢磨最优方案再动手","I"],["换个角度，试试别人没用过的方法","A"]],art:"C"},
+  {tag:"行 动 偏 好",text:"参加一场活动，你更可能扮演什么角色？",opts:[["负责布置、搭建等具体执行","R"],["负责讲解、分享研究发现","I"],["负责视觉、舞台或内容创意","A"],["负责调动气氛、关心每个人","S"]],art:"R"},
+  {tag:"思 考 习 惯",text:"遇到一个复杂问题，你习惯先？",opts:[["查资料、拆解成因，找底层逻辑","I"],["画出来、讲出来，用图像帮助思考","A"],["找有经验的人聊聊、请教","S"],["定目标、分步骤，推动大家执行","E"]],art:"I"},
+  {tag:"审 美 偏 好",text:"布置自己的空间，你会优先选择？",opts:[["亲手制作的物件和手作装饰","A"],["朋友送的充满回忆的小东西","S"],["象征目标与野心的摆件或奖杯","E"],["整齐划一、分类清晰的收纳系统","C"]],art:"A"},
+  {tag:"团 队 角 色",text:"在团队里，大家最常向你请教什么？",opts:[["「这件事怎么处理更妥当？」","S"],["「下一步我们该冲哪里？」","E"],["「流程对不对、数据准不准？」","C"],["「这个东西是怎么做出来的？」","R"]],art:"S"},
+  {tag:"成 就 来 源",text:"哪种时刻会让你觉得「没白忙」？",opts:[["拿下一个有挑战的目标","E"],["把混乱整理得井井有条","C"],["完成了实实在在的作品","R"],["解开了困扰很久的疑问","I"]],art:"E"},
+  {tag:"长 期 愿 景",text:"十年后回头看，你最希望别人怎么评价你？",opts:[["「他做事特别靠谱、从不掉链子」","C"],["「他总能做出新东西，很有想法」","R"],["「他看问题比谁都透彻」","I"],["「他让身边的人都变得更好」","S"]],art:"C"}
+];
+
+/* ================= 流程 ================= */
+let idx=0, answers=[], locked=false;
+const $=id=>document.getElementById(id);
+function show(id){document.querySelectorAll('.screen').forEach(s=>s.classList.remove('active'));$(id).classList.add('active');window.scrollTo({top:0,behavior:'smooth'})}
+function startQuiz(){idx=0;answers=[];renderQuestion();show('quiz')}
+function renderQuestion(){
+  const q=QUESTIONS[idx];
+  $('qCount').textContent=`第 ${idx+1} / ${QUESTIONS.length} 题`;
+  $('qProgress').style.width=((idx+1)/QUESTIONS.length*100)+'%';
+  locked=false;
+  $('qTag').textContent=q.tag;
+  $('qText').textContent=q.text;
+  $('qArt').querySelector('use').setAttribute('href','#art-'+q.art);
+  $('qOptions').innerHTML=q.opts.map((o,i)=>`<button class="option ${answers[idx]===i?'chosen':''}" onclick="choose(${i})"><span class="key">${"ABCD"[i]}</span><span>${o[0]}</span></button>`).join('');
+  $('stepDots').innerHTML=QUESTIONS.map((_,i)=>`<i class="${i<idx?'done':i===idx?'now':''}"></i>`).join('');
+  $('prevBtn').style.visibility=idx===0?'hidden':'visible';
+}
+function choose(i){
+  if(locked)return;
+  locked=true;
+  answers[idx]=i;
+  document.querySelectorAll('.option').forEach((el,j)=>el.classList.toggle('chosen',j===i));
+  setTimeout(()=>{
+    if(idx<QUESTIONS.length-1){idx++;renderQuestion()}
+    else showResult();
+  },320);
+}
+function prevQuestion(){if(idx>0){idx--;renderQuestion()}}
+
+function showResult(){
+  const score={R:0,I:0,A:0,S:0,E:0,C:0};
+  answers.forEach((a,i)=>{if(a!=null)score[QUESTIONS[i].opts[a][1]]+=3});
+  const rank=Object.entries(score).sort((a,b)=>b[1]-a[1]);
+  const top=rank[0][0],second=rank[1][0];
+  const d=DIMS[top],d2=DIMS[second];
+  $('rGlyph').textContent=d.glyph;
+  $('rName').textContent=`${d.name} · 天赋型`;
+  $('rEn').textContent=d.en;
+  $('rCombo').innerHTML=`你的主天赋是 <b style="color:#a4262c">${d.name}</b>，辅以 <b style="color:#2f6b70">${d2.name}</b>。<br>${d.name}×${d2.name} 的组合，意味着你既有「${d.traits[0]}」的底色，也带着「${d2.traits[0]}」的辅助视角。`;
+  $('rChips').innerHTML=[...d.traits,...d2.traits.slice(0,2)].map(t=>`<span>${t}</span>`).join('');
+  $('rCareers').textContent=d.careers;
+  $('rAdvice').textContent=d.advice;
+  const total=QUESTIONS.length*3;
+  $('rBars').innerHTML=rank.map(([k,v])=>`<div class="bar-row"><span class="lbl">${k} ${DIMS[k].name}</span><span class="bar-track"><i data-w="${Math.round(v/total*100)}"></i></span><span class="val">${Math.round(v/total*100)}%</span></div>`).join('');
+  show('result');
+  requestAnimationFrame(()=>requestAnimationFrame(()=>document.querySelectorAll('.bar-track i').forEach(el=>el.style.width=el.dataset.w+'%')));
+}
+function copyResult(){
+  const text=document.getElementById('rName').textContent+'\n'+document.getElementById('rCombo').innerText+'\n\n天赋关键词：'+document.getElementById('rChips').innerText.replace(/\n/g,'、')+'\n适合方向：'+document.getElementById('rCareers').textContent+'\n成长建议：'+document.getElementById('rAdvice').textContent+'\n\n—— 天赋星图 · 职业潜能测评';
+  if(navigator.clipboard&&window.isSecureContext){navigator.clipboard.writeText(text).then(()=>alert('结果已复制，可以分享给朋友啦 ✦')).catch(()=>fallbackCopy(text))}
+  else fallbackCopy(text);
+}
+function fallbackCopy(text){
+  const ta=document.createElement('textarea');ta.value=text;document.body.appendChild(ta);ta.select();
+  try{document.execCommand('copy');alert('结果已复制，可以分享给朋友啦 ✦')}catch(e){alert('复制失败，请手动选择页面文字')}
+  document.body.removeChild(ta);
+}
+</script>
+</body>
+</html>
